@@ -33,6 +33,7 @@ yarn-error.*
 # local env files (never commit credentials or local overrides)
 .env
 .env*.local
+AGENTS.md
 
 # typescript
 *.tsbuildinfo
