@@ -13,7 +13,7 @@ import {
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import * as Notifications from 'expo-notifications';
 import React, { useCallback, useEffect, useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getReadableErrorMessage } from './api/client';
 import { useProfileQuery } from './api/queries';
@@ -239,6 +239,10 @@ export function AppNavigator() {
 
   // Listen for push notification taps both on cold-start and while running.
   useEffect(() => {
+    if (Platform.OS === 'web') {
+      return;
+    }
+
     const captureResponse = (response: Notifications.NotificationResponse | null) => {
       if (!response) {
         return;

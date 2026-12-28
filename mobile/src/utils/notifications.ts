@@ -13,14 +13,16 @@ export type PushRegistrationStatus =
   | { status: 'denied'; reason: string }
   | { status: 'error'; reason: string };
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
-});
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+      shouldShowBanner: true,
+      shouldShowList: true,
+    }),
+  });
+}
 
 export function isRunningInExpoGo(): boolean {
   return Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
@@ -40,6 +42,9 @@ export async function ensureAndroidNotificationChannel(): Promise<void> {
 }
 
 export async function getNotificationPermissionStatus(): Promise<Notifications.PermissionStatus> {
+  if (Platform.OS === 'web') {
+    return Notifications.PermissionStatus.UNDETERMINED;
+  }
   const settings = await Notifications.getPermissionsAsync();
   return settings.status;
 }

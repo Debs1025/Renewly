@@ -1,8 +1,20 @@
 import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 
 // expo-secure-store enforces a ~2,048-byte value limit on several devices;
 // Supabase session JSON regularly exceeds that, so we split values into safe chunks.
 const CHUNK_SIZE = 1_800;
+
+function getWebStorage(): Storage | null {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') {
+    return null;
+  }
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 function sanitizeKey(rawKey: string): string {
   return rawKey.replace(/[^A-Za-z0-9._-]/g, '_');
@@ -26,6 +38,11 @@ async function deleteChunks(baseKey: string, count: number): Promise<void> {
 
 export const chunkedSecureStorage = {
   async getItem(key: string): Promise<string | null> {
+    const webStorage = getWebStorage();
+    if (webStorage) {
+      return webStorage.getItem(key);
+    }
+
     const safeKey = sanitizeKey(key);
     const rawCount = await SecureStore.getItemAsync(countKey(safeKey));
 
@@ -52,6 +69,12 @@ export const chunkedSecureStorage = {
   },
 
   async setItem(key: string, value: string): Promise<void> {
+    const webStorage = getWebStorage();
+    if (webStorage) {
+      webStorage.setItem(key, value);
+      return;
+    }
+
     const safeKey = sanitizeKey(key);
     const prevRawCount = await SecureStore.getItemAsync(countKey(safeKey));
     const prevCount = prevRawCount ? Number.parseInt(prevRawCount, 10) : 0;
@@ -85,6 +108,12 @@ export const chunkedSecureStorage = {
   },
 
   async removeItem(key: string): Promise<void> {
+    const webStorage = getWebStorage();
+    if (webStorage) {
+      webStorage.removeItem(key);
+      return;
+    }
+
     const safeKey = sanitizeKey(key);
     const prevRawCount = await SecureStore.getItemAsync(countKey(safeKey));
     const prevCount = prevRawCount ? Number.parseInt(prevRawCount, 10) : 0;
