@@ -12,15 +12,17 @@ import {
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import * as Notifications from 'expo-notifications';
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getReadableErrorMessage } from './api/client';
 import { useProfileQuery } from './api/queries';
 import { useAuth } from './auth/AuthContext';
+import { chunkedSecureStorage } from './auth/secureStorage';
 import { SignInPage } from './auth/SignInPage';
 import { SignUpPage } from './auth/SignUpPage';
 import { ErrorState, LoadingState } from './components/ScreenState';
+import { IntroSplashPage } from './pages/IntroSplashPage';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { PaymentSourcesPage } from './pages/PaymentSourcesPage';
 import { PlansPage } from './pages/PlansPage';
@@ -210,13 +212,43 @@ function MainTabNavigator() {
   );
 }
 
+const INTRO_SEEN_STORAGE_KEY = 'renewly.intro_splash_seen';
+
 export function AppNavigator() {
   const { colors, isDark } = useTheme();
   const { session, isAuthReady } = useAuth();
   const profileQuery = useProfileQuery(Boolean(session));
+  const [isIntroChecked, setIsIntroChecked] = useState(false);
+  const [hasSeenIntro, setHasSeenIntro] = useState(false);
 
   const pendingTarget = useAppStore((state) => state.pendingNotificationTarget);
   const setPendingTarget = useAppStore((state) => state.setPendingNotificationTarget);
+
+  useEffect(() => {
+    let active = true;
+    chunkedSecureStorage
+      .getItem(INTRO_SEEN_STORAGE_KEY)
+      .then((value) => {
+        if (active) {
+          setHasSeenIntro(value === '1');
+          setIsIntroChecked(true);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setIsIntroChecked(true);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleCompleteIntro = useCallback(() => {
+    setHasSeenIntro(true);
+    void chunkedSecureStorage.setItem(INTRO_SEEN_STORAGE_KEY, '1').catch(() => {});
+  }, []);
 
   const isAuthenticated = Boolean(session);
   const isOnboarded = Boolean(profileQuery.data?.onboarding_completed_at);
@@ -282,12 +314,16 @@ export function AppNavigator() {
     flushPendingNavigation();
   }, [flushPendingNavigation]);
 
-  if (!isAuthReady) {
+  if (!isAuthReady || !isIntroChecked) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
         <LoadingState message="Restoring secure session..." />
       </SafeAreaView>
     );
+  }
+
+  if (!isAuthenticated && !hasSeenIntro) {
+    return <IntroSplashPage onComplete={handleCompleteIntro} />;
   }
 
   if (isAuthenticated && profileQuery.isLoading && !profileQuery.data) {

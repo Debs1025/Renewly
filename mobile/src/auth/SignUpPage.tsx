@@ -14,6 +14,7 @@ import type { AuthStackParamList } from '../AppNavigator';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { TextField } from '../components/TextField';
+import { lightColors } from '../theme/tokens';
 import { useTheme } from '../theme/useTheme';
 import { signUpFormSchema } from '../types/api';
 import { useAuth } from './AuthContext';
@@ -89,9 +90,9 @@ export function SignUpPage({ navigation }: Props) {
               style={[
                 styles.logoBadge,
                 {
-                  backgroundColor: colors.surfaceElevated,
+                  backgroundColor: lightColors.surfaceElevated,
                   borderColor: colors.border,
-                  borderRadius: radius.xl,
+                  borderRadius: radius.pill,
                 },
               ]}
             >
@@ -226,9 +227,10 @@ const styles = StyleSheet.create({
     width: 96,
     height: 96,
     borderWidth: 1,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 8,
+    padding: 6,
     marginBottom: 4,
   },
   logoImage: {
