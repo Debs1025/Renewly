@@ -1,12 +1,18 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
-import helmet from 'helmet';
+import * as helmetModule from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { AppError, errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
 import { requestIdMiddleware } from './middlewares/requestId.js';
 import apiV1Routes from './routes/index.js';
+
+// Namespace import + .default fallback avoids TS2349 on helmet@8's .d.cts under Vercel's TS compiler.
+const helmet =
+  typeof helmetModule.default === 'function'
+    ? helmetModule.default
+    : (helmetModule as unknown as typeof helmetModule.default);
 
 export function createApp(): Express {
   const app = express();
