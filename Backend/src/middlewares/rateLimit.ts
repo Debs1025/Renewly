@@ -1,4 +1,5 @@
-import rateLimit from 'express-rate-limit';
+import type { Request, Response } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { env } from '../config/env.js';
 import { buildErrorEnvelope } from './errorHandler.js';
 
@@ -8,7 +9,7 @@ function createRateLimiter(windowMs: number, max: number, message: string) {
     max,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    handler: (req, res) => {
+    handler: (req: Request, res: Response) => {
       res
         .status(429)
         .json(buildErrorEnvelope('RATE_LIMIT_EXCEEDED', message, req.requestId ?? 'unknown'));

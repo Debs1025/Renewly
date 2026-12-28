@@ -1,10 +1,10 @@
-import crypto from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { env } from '../config/env.js';
 import { unauthorized } from './errorHandler.js';
 
 function sha256Digest(value: string): Buffer {
-  return crypto.createHash('sha256').update(value, 'utf8').digest();
+  return createHash('sha256').update(value, 'utf8').digest();
 }
 
 /**
@@ -20,7 +20,7 @@ export function cronAuthMiddleware(req: Request, _res: Response, next: NextFunct
   const providedDigest = sha256Digest(provided);
   const expectedDigest = sha256Digest(env.CRON_SECRET);
 
-  if (!crypto.timingSafeEqual(providedDigest, expectedDigest)) {
+  if (!timingSafeEqual(providedDigest, expectedDigest)) {
     throw unauthorized('Invalid cron secret', 'INVALID_CRON_SECRET');
   }
 
