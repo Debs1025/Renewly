@@ -2,9 +2,14 @@ import 'dotenv/config';
 import { z } from 'zod';
 
 const booleanStringSchema = z
-  .enum(['true', 'false'])
+  .string()
+  .trim()
+  .toLowerCase()
   .default('false')
-  .transform((value) => value === 'true');
+  .refine((value) => ['true', 'false', '1', '0'].includes(value), {
+    message: 'Must be "true" or "false"',
+  })
+  .transform((value) => value === 'true' || value === '1');
 
 const corsOriginsSchema = z
   .string()
@@ -31,7 +36,9 @@ const nonMaskedSecretSchema = (name: string) =>
 
 const envSchema = z
   .object({
-    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    NODE_ENV: z
+      .enum(['development', 'test', 'production'])
+      .default(process.env['VERCEL'] ? 'production' : 'development'),
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])

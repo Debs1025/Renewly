@@ -24,7 +24,7 @@ export const logger = pino({
     paths: REDACT_PATHS,
     censor: '[REDACTED]',
   },
-  ...(env.NODE_ENV === 'development'
+  ...(env.NODE_ENV === 'development' && !process.env['VERCEL']
     ? {
         transport: {
           target: 'pino-pretty',

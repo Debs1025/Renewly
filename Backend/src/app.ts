@@ -72,6 +72,16 @@ export function createApp(): Express {
 
   app.use(express.json({ limit: '100kb' }));
 
+  app.get('/', (_req, res) => {
+    res.status(200).json({
+      data: {
+        service: 'renewly-api',
+        status: 'ok',
+        health: '/api/v1/health',
+      },
+    });
+  });
+
   app.use('/api/v1', apiV1Routes);
 
   app.use(notFoundHandler);
