@@ -1,5 +1,5 @@
 import cors from 'cors';
-import express, { type Express } from 'express';
+import express, { type Express, type RequestHandler } from 'express';
 import * as helmetModule from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { env } from './config/env.js';
@@ -8,11 +8,21 @@ import { AppError, errorHandler, notFoundHandler } from './middlewares/errorHand
 import { requestIdMiddleware } from './middlewares/requestId.js';
 import apiV1Routes from './routes/index.js';
 
-// Namespace import + .default fallback avoids TS2349 on helmet@8's .d.cts under Vercel's TS compiler.
-const helmet =
-  typeof helmetModule.default === 'function'
-    ? helmetModule.default
-    : (helmetModule as unknown as typeof helmetModule.default);
+type HelmetFactory = () => RequestHandler;
+
+// Safely resolve helmet() across ESM/CJS builds regardless of helmet@8's .d.cts typings.
+function createHelmetMiddleware(): RequestHandler {
+  const mod = helmetModule as unknown as {
+    default?: HelmetFactory | { default?: HelmetFactory };
+  };
+  if (typeof mod.default === 'function') {
+    return mod.default();
+  }
+  if (typeof mod.default?.default === 'function') {
+    return mod.default.default();
+  }
+  return (helmetModule as unknown as HelmetFactory)();
+}
 
 export function createApp(): Express {
   const app = express();
@@ -23,7 +33,7 @@ export function createApp(): Express {
   }
 
   app.use(requestIdMiddleware);
-  app.use(helmet());
+  app.use(createHelmetMiddleware());
   app.use(
     cors({
       origin: (origin, callback) => {
